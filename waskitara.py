@@ -219,6 +219,7 @@ def interactive_menu() -> None:
         "4": lambda: run_script(["audit_and_cluster.py", "--clean"]),
         "5": show_forensic_report,
         "6": export_submission,
+        "7": lambda: run_script(["prepare_submission.py"]),
     }
     while True:
         print_header()
@@ -228,9 +229,10 @@ def interactive_menu() -> None:
         print("[4] Jalankan Audit & Analisis Klaster Infrastruktur (audit_and_cluster.py --clean)")
         print("[5] Tampilkan Laporan Forensik & Top Klaster Sindikat (dari cluster_summary.json)")
         print("[6] Export Paket Submission Juri (ekspor master_urls_clean.txt dan laporan_waskitara.md siap kumpul)")
+        print("[7] Siapkan Batch Submit IMPHNEN (prepare_submission.py)")
         print("[0] Keluar")
 
-        choice = input("\nPilih menu [0-6]: ").strip()
+        choice = input("\nPilih menu [0-7]: ").strip()
         if choice == "0":
             print("Keluar dari Waskitara.")
             break
@@ -246,6 +248,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Waskitara CLI Orchestrator")
     parser.add_argument("--report", action="store_true", help="Tampilkan laporan forensik dari cluster_summary.json")
     parser.add_argument("--export", action="store_true", help="Ekspor paket submission juri ke submission_ready/")
+    parser.add_argument("--prepare", action="store_true", help="Sanitasi & pecah batch siap submit IMPHNEN")
     args = parser.parse_args()
 
     if args.report:
@@ -254,5 +257,8 @@ if __name__ == "__main__":
     elif args.export:
         print_header()
         export_submission()
+    elif args.prepare:
+        print_header()
+        run_script(["prepare_submission.py"])
     else:
         interactive_menu()
