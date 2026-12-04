@@ -6,6 +6,11 @@ _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 _DOMAIN_RE = re.compile(
     r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9]{2,})"
 )
+_MULTI_LEVEL_TLDS = {
+    "co.id", "or.id", "ac.id", "sch.id", "go.id", "mil.id", "net.id",
+    "web.id", "my.id", "biz.id", "ponpes.id", "co.uk", "org.uk",
+    "com.au", "net.au", "com.sg", "com.my",
+}
 
 
 def normalize_url(raw_url: str) -> str | None:
@@ -51,6 +56,22 @@ def normalize_url(raw_url: str) -> str | None:
     return None if len(result) > 300 else result
 
 
+def extract_apex_domain(host_or_url: str) -> str | None:
+    """Extract the eTLD+1 apex/root domain from a host or URL."""
+    norm = normalize_url(host_or_url)
+    if not norm:
+        return None
+    host = norm.split("/", 1)[0]
+    if host in _MULTI_LEVEL_TLDS:
+        return None
+    parts = host.split(".")
+    if len(parts) >= 3 and f"{parts[-2]}.{parts[-1]}" in _MULTI_LEVEL_TLDS:
+        return ".".join(parts[-3:])
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return None
+
+
 if __name__ == "__main__":
     cases = [
         ("https://www.SlotGacor.com/Daftar/?ref=123#top", "slotgacor.com/Daftar"),
@@ -66,4 +87,15 @@ if __name__ == "__main__":
     for raw, expected in cases:
         got = normalize_url(raw)
         assert got == expected, f"Failed for {raw!r}: got {got!r}, expected {expected!r}"
-    print(f"All {len(cases)} normalizer checks passed.")
+
+    apex_cases = [
+        ("dqvar45097.slotid88bagus.com", "slotid88bagus.com"),
+        ("sub.domain.co.id", "domain.co.id"),
+        ("https://www.a.b.web.id/path?x=1", "b.web.id"),
+        ("http://localhost/admin", None),
+        ("co.id", None),
+    ]
+    for raw, expected in apex_cases:
+        got = extract_apex_domain(raw)
+        assert got == expected, f"Apex failed for {raw!r}: got {got!r}, expected {expected!r}"
+    print(f"All {len(cases)} normalizer + {len(apex_cases)} apex checks passed.")

@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+from normalizer import extract_apex_domain
+
 try:
     from rich.console import Console
     from rich.panel import Panel
@@ -211,6 +213,53 @@ Sampel domain aktif terverifikasi beserta judul halaman yang tertangkap:
     print(f"  - {report_md}")
 
 
+def export_threat_intel() -> None:
+    rows = load_master_rows()
+    if not rows:
+        print(f"[!] {MASTER_CSV} kosong atau tidak ditemukan.")
+        return
+
+    apex_domains = sorted({a for u, _, _ in rows if (a := extract_apex_domain(u))})
+    summary = load_summary()
+    flood_entries = summary.get("apex_intelligence", {}).get("wildcard_flooding_roots", [])
+    flood_roots = sorted({item["apex"] for item in flood_entries if "apex" in item})
+
+    os.makedirs(SUBMISSION_DIR, exist_ok=True)
+    apex_txt = os.path.join(SUBMISSION_DIR, "apex_domains_only.txt")
+    adguard_txt = os.path.join(SUBMISSION_DIR, "blocklist_adguard.txt")
+    rpz_file = os.path.join(SUBMISSION_DIR, "waskitara.rpz")
+
+    with open(apex_txt, "w", encoding="utf-8") as af:
+        af.write("\n".join(apex_domains))
+
+    with open(adguard_txt, "w", encoding="utf-8") as agf:
+        agf.write(
+            f"! Title: Waskitara Threat Intel Blocklist\n"
+            f"! Total Apex Domains: {len(apex_domains)}\n"
+            f"! Format: AdGuard Home / Pi-hole\n"
+        )
+        agf.writelines(f"||{dom}^\n" for dom in apex_domains)
+
+    rpz_lines = [
+        "$TTL 60",
+        "@ IN SOA localhost. root.localhost. (1 3600 600 86400 60)",
+        "@ IN NS localhost.",
+        "",
+    ]
+    for dom in apex_domains:
+        rpz_lines.append(f"{dom} CNAME .")
+        if dom in flood_roots:
+            rpz_lines.append(f"*.{dom} CNAME .")
+
+    with open(rpz_file, "w", encoding="utf-8") as rf:
+        rf.write("\n".join(rpz_lines) + "\n")
+
+    print("\n[OK] Threat Intel Blocklist berhasil diekspor ke submission_ready/:")
+    print(f"  - {apex_txt} ({len(apex_domains)} apex domain)")
+    print(f"  - {adguard_txt}")
+    print(f"  - {rpz_file} ({len(flood_roots)} wildcard flood rules)")
+
+
 def interactive_menu() -> None:
     actions = {
         "1": lambda: run_script(["hunter_links.py"]),
@@ -220,6 +269,7 @@ def interactive_menu() -> None:
         "5": show_forensic_report,
         "6": export_submission,
         "7": lambda: run_script(["prepare_submission.py"]),
+        "8": export_threat_intel,
     }
     while True:
         print_header()
@@ -230,9 +280,10 @@ def interactive_menu() -> None:
         print("[5] Tampilkan Laporan Forensik & Top Klaster Sindikat (dari cluster_summary.json)")
         print("[6] Export Paket Submission Juri (ekspor master_urls_clean.txt dan laporan_waskitara.md siap kumpul)")
         print("[7] Siapkan Batch Submit IMPHNEN (prepare_submission.py)")
+        print("[8] Export Threat Intel Blocklist (Apex Only, BIND RPZ & AdGuard/Pi-hole)")
         print("[0] Keluar")
 
-        choice = input("\nPilih menu [0-7]: ").strip()
+        choice = input("\nPilih menu [0-8]: ").strip()
         if choice == "0":
             print("Keluar dari Waskitara.")
             break
@@ -249,6 +300,7 @@ if __name__ == "__main__":
     parser.add_argument("--report", action="store_true", help="Tampilkan laporan forensik dari cluster_summary.json")
     parser.add_argument("--export", action="store_true", help="Ekspor paket submission juri ke submission_ready/")
     parser.add_argument("--prepare", action="store_true", help="Sanitasi & pecah batch siap submit IMPHNEN")
+    parser.add_argument("--threat-intel", action="store_true", help="Ekspor Threat Intel Blocklist (Apex, AdGuard, BIND RPZ)")
     args = parser.parse_args()
 
     if args.report:
@@ -260,5 +312,8 @@ if __name__ == "__main__":
     elif args.prepare:
         print_header()
         run_script(["prepare_submission.py"])
+    elif args.threat_intel:
+        print_header()
+        export_threat_intel()
     else:
         interactive_menu()

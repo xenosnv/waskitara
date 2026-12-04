@@ -10,7 +10,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from normalizer import normalize_url
+from normalizer import extract_apex_domain, normalize_url
 
 MASTER_CSV = "master_urls.csv"
 CHECKED_FILE = "checked_candidates.txt"
@@ -210,11 +210,16 @@ def analyze_clusters(rows: list[tuple[str, str, str]]) -> dict:
     non_cf_count = 0
     unresolved_count = 0
     syndicate_clusters: defaultdict[str, list[str]] = defaultdict(list)
+    apex_clusters: defaultdict[str, list[str]] = defaultdict(list)
 
     for p in probes:
         host = p["host"]
         tld = f".{host.rsplit('.', 1)[-1]}" if "." in host else "unknown"
         tld_counter[tld] += 1
+
+        apex = extract_apex_domain(host)
+        if apex:
+            apex_clusters[apex].append(host)
 
         if p["ip"] is None:
             unresolved_count += 1
@@ -239,6 +244,16 @@ def analyze_clusters(rows: list[tuple[str, str, str]]) -> dict:
         key=lambda x: len(x[1]),
         reverse=True,
     )
+    sorted_apex = sorted(
+        apex_clusters.items(),
+        key=lambda x: len(x[1]),
+        reverse=True,
+    )
+    flood_roots = [
+        {"apex": apex, "subdomain_count": len(doms), "sample_subdomains": doms[:10]}
+        for apex, doms in sorted_apex
+        if len(doms) >= 10
+    ]
 
     summary = {
         "total_active_domains": total,
@@ -255,6 +270,13 @@ def analyze_clusters(rows: list[tuple[str, str, str]]) -> dict:
         "syndicate_patterns": {
             token: {"count": len(doms), "domains": doms}
             for token, doms in top_syndicates
+        },
+        "apex_intelligence": {
+            "unique_apex_domains": len(apex_clusters),
+            "wildcard_flooding_roots": flood_roots,
+            "top_apex_clusters": [
+                {"apex": apex, "count": len(doms)} for apex, doms in sorted_apex[:20]
+            ],
         },
     }
 
@@ -280,6 +302,12 @@ def analyze_clusters(rows: list[tuple[str, str, str]]) -> dict:
     print("\n3. Pola Brand / Sindikat:")
     for token, doms in top_syndicates[:12]:
         print(f"   - *{token}* : {len(doms)} domain")
+
+    print("\n4. Apex Intelligence:")
+    print(f"   - Unique Apex Domains  : {len(apex_clusters)}")
+    print(f"   - Wildcard Flood Roots : {len(flood_roots)} (>= 10 subdomain)")
+    for item in flood_roots[:10]:
+        print(f"     * {item['apex']} -> {item['subdomain_count']} subdomain")
 
     print(f"\n[OK] Statistik lengkap disimpan ke {SUMMARY_JSON}")
     return summary
