@@ -46,7 +46,7 @@ ERROR_TITLE_RE = re.compile(
 )
 
 CLOAKING_BRAND_RE = re.compile(
-    r"(66|77|88|188|303|338|777|4d|jitu|togel|lotto|paito|hoki|win|bet|"
+    r"(66|77|88|188|303|338|777|4d|jitu|togel|toto|lotto|paito|hoki|win|bet|"
     r"gacor|slot|mimpi|raja|sultan|dewa|indo|bola|qq|mpo|rtp|maxwin|"
     r"zeus|mahjong|scatter|judol|judi|sbobet|kasino|casino|bandar|depo|"
     r"deposit|withdraw|pragmatic|pg\s*soft|jackpot|jp\b|cuan|bonus new member|link alternatif)",
