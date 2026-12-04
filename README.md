@@ -28,6 +28,21 @@ Dikembangkan secara mandiri untuk mengatasi tiga teknik penghindaran (*evasion*)
 
 ---
 
+## Hasil Intelijen Klaster dan Temuan Dataset
+
+Hasil pemrosesan, validasi aktif *real-time*, dan pemetaan infrastruktur DNS dari pipeline Waskitara:
+
+| Metrik Utama | Hasil Terverifikasi | Keterangan |
+|---|---|---|
+| **Total FQDN Aktif Bersih** | **12.681 domain** | Lolos verifikasi DNS dan HTTP aktif (*zero false positive*) |
+| **Unique Apex Domains (eTLD+1)** | **347 domain induk** | Diprioritaskan pada 18 batch pertama (`batch_001` - `batch_018`) |
+| **Cloudflare Reverse Proxy** | **12.250 domain (96,6%)** | Mayoritas berlindung di balik lapisan penyamaran CDN |
+| **Direct Hosting Non-Cloudflare** | **235 domain (1,9%)** | Target *takedown* infrastruktur inti (klaster utama: `207.89.22.10` [74] dan `207.89.22.11` [73]) |
+| **Wildcard Flood Roots** | **7 domain induk utama** | `slotid88bagus.com` (6.655), `slotid88-jackpot.com` (5.421), `dgspro.pro` (60), `dgsking.vip` (47), `ligadwt.pro` (37), `dewataslots33.biz` (19), `dewataking.site` (16) |
+| **Paket Batch Siap Kirim** | **635 file batch** | Maksimal 20 domain per file (`submission_ready/batches/`) |
+
+---
+
 ## Instalasi
 
 Pastikan Python **3.10+** sudah terpasang, lalu instal seluruh dependensi:
