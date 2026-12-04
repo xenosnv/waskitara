@@ -1,3 +1,4 @@
+import argparse
 import csv
 import ipaddress
 import json
@@ -19,15 +20,12 @@ CHECKED_FILE = os.path.join(BASE_DIR, "checked_candidates.txt")
 SUMMARY_JSON = os.path.join(BASE_DIR, "cluster_summary.json")
 EXTRACTED_CSV = os.path.join(BASE_DIR, "raw_extracted_domains.csv")
 
-CT_KEYWORDS = [
-    "gacor",
-    "maxwin",
-    "slot88",
-    "togel4d",
-    "dewa88",
-    "slot777",
-    "rtp-slot",
-    "linkalternatif",
+DEFAULT_CT_KEYWORDS = [
+    "totomacau", "togelhk", "togelsdy", "slotgacor", "situsgacor",
+    "bandartogel", "agenslot", "rtplive", "infogacor", "mpo88",
+    "hoki88", "raja88", "sultan88", "dewa303", "zeus88",
+    "mahjongways", "pgsoft", "pragmatic88", "joker123", "sbobet88",
+    "toto4d", "bo-togel", "slot-resmi", "login-slot", "link-toto",
 ]
 
 HEADERS = {
@@ -197,12 +195,15 @@ def pivot_infrastructure(
 
 
 def pivot_crt_sh(
-    known_apex: set[str], checked_set: set[str], existing_extracted: set[str]
+    keywords: list[str],
+    known_apex: set[str],
+    checked_set: set[str],
+    existing_extracted: set[str],
 ) -> list[str]:
     found: list[str] = []
-    print(f"\n[Pivot-CT] Memulai Global CT hunting ({len(CT_KEYWORDS)} keyword)...")
+    print(f"\n[Pivot-CT] Memulai Global CT hunting ({len(keywords)} keyword)...")
 
-    for idx, kw in enumerate(CT_KEYWORDS, start=1):
+    for idx, kw in enumerate(keywords, start=1):
         url = f"https://crt.sh/?q=%25{kw}%25&output=json"
         data = None
         for attempt in range(2):
@@ -225,17 +226,17 @@ def pivot_crt_sh(
                     if apex:
                         found.append(apex)
                         added += 1
-            print(f"  [{idx}/{len(CT_KEYWORDS)}] '{kw}' -> +{added} apex baru")
+            print(f"  [{idx}/{len(keywords)}] '{kw}' -> +{added} apex baru")
         else:
-            print(f"  [{idx}/{len(CT_KEYWORDS)}] '{kw}' -> dilewati")
+            print(f"  [{idx}/{len(keywords)}] '{kw}' -> dilewati")
 
-        if idx < len(CT_KEYWORDS):
+        if idx < len(keywords):
             time.sleep(2.0)
 
     return found
 
 
-def main() -> None:
+def main(keywords: list[str], skip_ip: bool) -> None:
     known_apex = load_known_apex()
     checked_set = load_checked_set()
     existing_extracted = load_existing_extracted()
@@ -244,8 +245,8 @@ def main() -> None:
         f"checked={len(checked_set)}, extracted={len(existing_extracted)}"
     )
 
-    ip_found = pivot_infrastructure(known_apex, checked_set, existing_extracted)
-    ct_found = pivot_crt_sh(known_apex, checked_set, existing_extracted)
+    ip_found = [] if skip_ip else pivot_infrastructure(known_apex, checked_set, existing_extracted)
+    ct_found = pivot_crt_sh(keywords, known_apex, checked_set, existing_extracted)
 
     with open(EXTRACTED_CSV, "a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -261,4 +262,23 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Infrastructure Pivot & Global CT Root Domain Hunter."
+    )
+    parser.add_argument(
+        "--keywords",
+        default=None,
+        help="Daftar kata kunci CT dipisah koma (menimpa DEFAULT_CT_KEYWORDS).",
+    )
+    parser.add_argument(
+        "--skip-ip",
+        action="store_true",
+        help="Lewati Reverse IP & Subnet TLS scan, langsung jalankan CT keyword hunting.",
+    )
+    args = parser.parse_args()
+    kw_list = (
+        [k.strip() for k in args.keywords.split(",") if k.strip()]
+        if args.keywords
+        else DEFAULT_CT_KEYWORDS
+    )
+    main(kw_list, args.skip_ip)
