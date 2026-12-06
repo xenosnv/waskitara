@@ -9,9 +9,11 @@ venv/
 env/
 ENV/
 
-# Environment variables & secrets
+# Environment variables, credentials & tokens
 .env
 .env.*
+*cookie*
+*token*
 
 # IDE & Editor settings
 .vscode/
@@ -29,10 +31,24 @@ desktop.ini
 *.tmp
 *.bak
 
-# Dataset rahasia sebelum submit
+# Sensitive datasets, outputs & runtime artifacts
 submission_ready/
+submission_packages/
+forensic_reports/
+abuse_reports/
+screenshots/
+reference_examples/
 *.csv
 *.json
+*.pdf
+*.docx
+*.pptx
+*.zip
 checked_candidates.txt
 crawled_seeds.txt
 seed_links.txt
+
+# Internal competition / local agent notes
+AGENTS.md
+CLAUDE.md
+CONTEXT.md

@@ -271,6 +271,7 @@ def interactive_menu() -> None:
         "7": lambda: run_script(["prepare_submission.py"]),
         "8": export_threat_intel,
         "9": lambda: run_script(["hunter_pivot.py"]),
+        "10": lambda: run_script(["takedown_tracker.py"]),
     }
     while True:
         print_header()
@@ -283,9 +284,10 @@ def interactive_menu() -> None:
         print("[7] Siapkan Batch Submit IMPHNEN (prepare_submission.py)")
         print("[8] Export Threat Intel Blocklist (Apex Only, BIND RPZ & AdGuard/Pi-hole)")
         print("[9] Jalankan Infrastructure Pivot & Global CT Root Hunter (hunter_pivot.py)")
+        print("[10] Kelola Laporan Abuse & Monitor Takedown (takedown_tracker.py)")
         print("[0] Keluar")
 
-        choice = input("\nPilih menu [0-9]: ").strip()
+        choice = input("\nPilih menu [0-10]: ").strip()
         if choice == "0":
             print("Keluar dari Waskitara.")
             break
@@ -304,6 +306,7 @@ if __name__ == "__main__":
     parser.add_argument("--prepare", action="store_true", help="Sanitasi & pecah batch siap submit IMPHNEN")
     parser.add_argument("--threat-intel", action="store_true", help="Ekspor Threat Intel Blocklist (Apex, AdGuard, BIND RPZ)")
     parser.add_argument("--pivot", action="store_true", help="Jalankan Infrastructure Pivot & Global CT Root Hunter")
+    parser.add_argument("--takedown", action="store_true", help="Buat draf laporan abuse & pantau status takedown")
     args = parser.parse_args()
 
     if args.report:
@@ -321,5 +324,8 @@ if __name__ == "__main__":
     elif args.pivot:
         print_header()
         run_script(["hunter_pivot.py"])
+    elif args.takedown:
+        print_header()
+        run_script(["takedown_tracker.py"])
     else:
         interactive_menu()

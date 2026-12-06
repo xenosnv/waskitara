@@ -1,3 +1,8 @@
 certstream
 aiohttp
+aiodns
 beautifulsoup4
+requests
+mmh3
+playwright
+rich
